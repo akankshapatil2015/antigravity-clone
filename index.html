@@ -14,9 +14,14 @@
   <div id="title-overlay">
     <h1>Antigravity</h1>
     <p>Click anywhere to add elements &bull; Drag to throw them around</p>
+    <form id="word-form" autocomplete="off">
+      <input id="word-input" type="text" maxlength="16" placeholder="Type your own word" aria-label="Your own word" />
+      <button type="submit">Add</button>
+    </form>
   </div>
 
   <div id="controls">
+    <button id="btn-drop">&#10549; Drop Page</button>
     <button id="btn-gravity">&#11015; Gravity Down</button>
     <button id="btn-explode">&#128165; Explode</button>
     <button id="btn-add">+ Add Element</button>

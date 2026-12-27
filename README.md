@@ -8,11 +8,14 @@ Open `index.html` in any browser — no build step or server required.
 
 ## Features
 
+- Drop the whole page: the title, word box and buttons fall, and can be thrown around while still working (Restore Page or Esc puts them back)
+- Type your own word to add it as an element
 - Click anywhere on the screen to spawn a new element
 - Drag and throw elements around
 - Toggle gravity: Down → Up → Zero-G
 - Explode all elements outward from the center
 - Clear the canvas
+- Holds up to 150 elements (fewer on small screens); the oldest make room for new ones
 
 ## Tech Stack
 
@@ -66,16 +69,19 @@ Matter.js runs a physics simulation in the background — each word element is a
 ### Functions
 
 **`addElement(x, y)`**
-Picks a random word and color, measures how wide the text is, creates a physics body (rectangle) at that position, and stores it in the `elements` array.
+Uses the given word and color, or random ones, measures how wide the text is, creates a physics body (rectangle) at that position, and stores it in the `elements` array.
 
-**`drawPill(ctx, x, y, angle, ...)`**
-Draws one element on the canvas — a rounded pill shape with white text in the center. Called every frame for every element.
+**`drawPill(el)`**
+Draws one element on the canvas. The pill, its shadow and its text are drawn once to a small image (`makeSprite()`), which is reused every frame to keep things fast.
 
 **`clearAll()`**
 Loops through every element, removes it from the physics world, then empties the array.
 
 **`explode()`**
-Calculates the distance from each element to the screen center, then pushes it outward with a force — further elements get less force, closer ones get more.
+Launches everything away from the screen center — closer elements go faster. Elements resting on the floor (or ceiling) are thrown off it.
+
+**`dropPage()` / `restorePage()`**
+Turns the real page parts into physics bodies and moves them with CSS transforms, then animates them back into place.
 
 **`cycleGravity()`**
 Changes `engine.gravity.y` between `1` (down), `-1` (up), and `0` (zero-g). Also updates the button label.
@@ -92,6 +98,8 @@ Uses a hidden canvas to calculate how wide a word is — so the pill is always t
 |---|---|
 | Click or tap on empty canvas | Calls `addElement()` at that position (drags and presses on a pill are ignored) |
 | Window resize | Resizes the canvas, rebuilds the walls and brings elements back inside |
+| Drop Page button | Calls `dropPage()` or `restorePage()` |
+| Word box submitted | Calls `addElement()` with the typed word |
 | Gravity button | Calls `cycleGravity()` |
 | Explode button | Calls `explode()` |
 | Add button | Calls `addElement()` from top |

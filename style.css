@@ -51,6 +51,68 @@ body {
     margin-top: 0.5rem;
     font-size: 0.875rem;
     color: rgba(255, 255, 255, 0.45);
+    max-width: calc(100% - 3rem);
+    text-align: center;
+    text-wrap: balance;
+}
+
+#word-form {
+    margin-top: 1.25rem;
+    display: flex;
+    width: min(20rem, calc(100% - 3rem));
+    border-radius: 9999px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    background: rgba(20, 20, 35, 0.6);
+    pointer-events: auto;
+}
+
+#word-form:focus-within {
+    border-color: #4285F4;
+}
+
+#word-form input {
+    flex: 1;
+    min-width: 0;
+    padding: 0.6rem 0 0.6rem 1.1rem;
+    border: 0;
+    outline: 0;
+    background: none;
+    color: #ffffff;
+    font: inherit;
+    font-size: 1rem; /* below 16px, iOS zooms in on focus */
+}
+
+#word-form input::placeholder {
+    color: rgba(255, 255, 255, 0.6);
+}
+
+#word-form button {
+    padding: 0 1.1rem;
+    border: 0;
+    border-radius: 9999px;
+    background: none;
+    color: #ffffff;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+/* Falling page: script.js moves each part with a transform */
+.fallen #title-overlay > *,
+.fallen #controls > button {
+    pointer-events: auto;
+    touch-action: none;
+    transition: none;
+    cursor: grab;
+}
+
+.fallen #word-form * {
+    touch-action: none;
+}
+
+.returning #title-overlay > *,
+.returning #controls > button {
+    transition: transform 0.6s ease;
 }
 
 #controls {
@@ -85,7 +147,15 @@ body {
     transform: scale(0.95);
 }
 
-/* Phones: a tidy 2 x 2 grid instead of one squashed row */
+/* Small screens: keep the title and word box clear of the pile */
+@media (max-width: 600px), (max-height: 450px) {
+    #title-overlay {
+        justify-content: flex-start;
+        padding-top: 12vh;
+    }
+}
+
+/* Phones: a tidy grid instead of one squashed row */
 @media (max-width: 600px) {
     #controls {
         display: grid;
@@ -94,6 +164,14 @@ body {
         width: calc(100% - 2rem);
         max-width: 22rem;
     }
+
+    #btn-drop {
+        grid-column: 1 / -1;
+    }
+}
+
+#btn-drop {
+    background: rgba(155, 89, 182, 0.6);
 }
 
 #btn-gravity {
