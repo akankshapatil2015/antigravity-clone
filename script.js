@@ -1,4 +1,4 @@
-const { Engine, Runner, Bodies, Body, Composite, Mouse, MouseConstraint } = Matter;
+const { Engine, Runner, Bodies, Body, Composite, Mouse, MouseConstraint, Query } = Matter;
 
 // ── Config ──────────────────────────────────────────────────────────────────
 const WORDS = [
@@ -22,29 +22,48 @@ let gravityState = "down"; // "down" | "up" | "zero"
 const canvas = document.getElementById("canvas");
 const ctx = canvas.getContext("2d");
 
+const controls = document.getElementById("controls");
+const view = { width: 0, height: 0, floor: 0 }; // CSS pixels; floor sits above the buttons
+
 function resizeCanvas() {
-  canvas.width  = window.innerWidth;
-  canvas.height = window.innerHeight;
+  const dpr   = window.devicePixelRatio || 1;
+  view.width  = canvas.clientWidth;
+  view.height = canvas.clientHeight;
+  view.floor  = controls.offsetTop - 12;
+
+  // Back the canvas with real device pixels so it stays sharp, but draw in CSS pixels
+  canvas.width  = Math.round(view.width  * dpr);
+  canvas.height = Math.round(view.height * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 resizeCanvas();
-window.addEventListener("resize", resizeCanvas);
 
 // ── Matter.js Engine ─────────────────────────────────────────────────────────
 const engine = Engine.create({ gravity: { x: 0, y: 1 } });
 const runner  = Runner.create();
 
 function buildWalls() {
-  const W = window.innerWidth;
-  const H = window.innerHeight;
+  const W = view.width;
+  const H = view.floor;
+  const T = 200; // thick, so fast elements can't pass through
   const opts = { isStatic: true, restitution: 0.6, friction: 0.1 };
   return [
-    Bodies.rectangle(W / 2,  H + 25,  W * 2, 50, opts),   // ground
-    Bodies.rectangle(W / 2,  -25,     W * 2, 50, opts),   // ceiling
-    Bodies.rectangle(-25,    H / 2,   50, H * 2, opts),   // left wall
-    Bodies.rectangle(W + 25, H / 2,   50, H * 2, opts),   // right wall
+    Bodies.rectangle(W / 2,     H + T / 2, W * 2, T, opts),   // ground
+    Bodies.rectangle(W / 2,     -T / 2,    W * 2, T, opts),   // ceiling
+    Bodies.rectangle(-T / 2,    H / 2,     T, H * 2, opts),   // left wall
+    Bodies.rectangle(W + T / 2, H / 2,     T, H * 2, opts),   // right wall
   ];
 }
-Composite.add(engine.world, buildWalls());
+let walls = buildWalls();
+Composite.add(engine.world, walls);
+
+// Move a body back inside the walls if any part of it is outside
+function keepInside(body) {
+  const { min, max } = body.bounds;
+  const dx = min.x < 0 ? -min.x : Math.min(0, view.width - max.x);
+  const dy = min.y < 0 ? -min.y : Math.min(0, view.floor - max.y);
+  Body.translate(body, { x: dx, y: dy });
+}
 
 // ── Mouse Drag ───────────────────────────────────────────────────────────────
 const mouse           = Mouse.create(canvas);
@@ -53,6 +72,21 @@ const mouseConstraint = MouseConstraint.create(engine, {
   constraint: { stiffness: 0.2, render: { visible: false } },
 });
 Composite.add(engine.world, mouseConstraint);
+
+// Matter.js reads canvas pixels; this converts them back to CSS pixels
+function syncMouseScale() {
+  mouse.pixelRatio = canvas.width / view.width;
+}
+syncMouseScale();
+
+window.addEventListener("resize", () => {
+  resizeCanvas();
+  syncMouseScale();
+  Composite.remove(engine.world, walls);
+  walls = buildWalls();
+  Composite.add(engine.world, walls);
+  elements.forEach(el => keepInside(el.body));
+});
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 function measureText(text) {
@@ -74,8 +108,8 @@ function addElement(x, y) {
   const color = randomItem(COLORS);
   const { width, height } = measureText(text);
 
-  const px = x  ?? Math.random() * (window.innerWidth  - width)  + width  / 2;
-  const py = y  ?? -50;
+  const px = x  ?? Math.random() * (view.width - width) + width / 2;
+  const py = y  ?? 0; // keepInside() moves it just below the ceiling
 
   const body = Bodies.rectangle(px, py, width, height, {
     restitution: 0.6,
@@ -85,6 +119,7 @@ function addElement(x, y) {
     angle:       (Math.random() - 0.5) * 0.4,
   });
 
+  keepInside(body);
   Composite.add(engine.world, body);
   elements.push({ body, text, color, width, height });
   updateCounter();
@@ -97,8 +132,8 @@ function clearAll() {
 }
 
 function explode() {
-  const cx = window.innerWidth  / 2;
-  const cy = window.innerHeight / 2;
+  const cx = view.width / 2;
+  const cy = view.floor / 2;
   elements.forEach(el => {
     const dx   = el.body.position.x - cx;
     const dy   = el.body.position.y - cy;
@@ -131,10 +166,34 @@ document.getElementById("btn-explode").addEventListener("click", explode);
 document.getElementById("btn-add").addEventListener("click", () => addElement());
 document.getElementById("btn-clear").addEventListener("click", clearAll);
 
-// ── Click canvas to spawn ─────────────────────────────────────────────────────
-canvas.addEventListener("click", e => {
-  if (mouseConstraint.body) return;   // ignore if dragging
-  addElement(e.clientX, e.clientY);
+// ── Click / tap empty space to spawn ──────────────────────────────────────────
+// Pointer events cover mouse, touch and pen. (Matter.js cancels touch events on
+// the canvas, so "click" never fires for taps.)
+const TAP_DISTANCE = 10; // px the pointer may move and still count as a tap
+let press = null;        // where the current press began, or null if it hit a pill
+
+canvas.addEventListener("pointerdown", e => {
+  if (!e.isPrimary || e.button !== 0) return;
+  const point = { x: e.clientX, y: e.clientY };
+  const onPill = Query.point(elements.map(el => el.body), point).length > 0;
+  press = onPill ? null : point;
+});
+
+canvas.addEventListener("pointerup", e => {
+  if (!e.isPrimary || !press) return;
+  const moved = Math.hypot(e.clientX - press.x, e.clientY - press.y);
+  press = null;
+  if (moved <= TAP_DISTANCE) addElement(e.clientX, e.clientY);
+});
+
+// Let go of a dragged pill even when released outside the canvas
+function releaseDrag() {
+  mouse.button = -1;
+}
+window.addEventListener("pointerup", releaseDrag);
+window.addEventListener("pointercancel", () => {
+  press = null;
+  releaseDrag();
 });
 
 // ── Seed initial elements ─────────────────────────────────────────────────────
@@ -142,8 +201,8 @@ for (let i = 0; i < 12; i++) {
   const text  = WORDS[i % WORDS.length];
   const color = COLORS[i % COLORS.length];
   const { width, height } = measureText(text);
-  const x = Math.random() * (window.innerWidth  - width)  + width  / 2;
-  const y = Math.random() * (window.innerHeight * 0.6)    + 50;
+  const x = Math.random() * (view.width - width) + width / 2;
+  const y = Math.random() * (view.floor * 0.6) + 50;
 
   const body = Bodies.rectangle(x, y, width, height, {
     restitution: 0.6,
@@ -152,6 +211,7 @@ for (let i = 0; i < 12; i++) {
     chamfer:     { radius: height / 2 },
     angle:       (Math.random() - 0.5) * 0.6,
   });
+  keepInside(body);
   Composite.add(engine.world, body);
   elements.push({ body, text, color, width, height });
 }
@@ -196,7 +256,7 @@ function render() {
   engine.gravity.y = gravityState === "down" ? 1 : gravityState === "up" ? -1 : 0;
 
   // clear
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.clearRect(0, 0, view.width, view.height);
 
   // draw each element
   for (const el of elements) {

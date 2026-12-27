@@ -9,8 +9,8 @@ body {
     height: 100vh;
     overflow: hidden;
     /* background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%); */
-    background-image: url(/3025451.jpg);
-    object-fit: cover;
+    background-color: #0f0c29; /* shown while the image loads, or if it fails */
+    background-image: url(3025451.jpg);
     background-size: cover;
     font-family: 'Inter', system-ui, sans-serif;
     cursor: crosshair;
@@ -23,6 +23,7 @@ body {
     width: 100%;
     height: 100%;
     cursor: crosshair;
+    touch-action: none; /* dragging moves pills, not the page */
 }
 
 #title-overlay {
@@ -73,6 +74,7 @@ body {
     backdrop-filter: blur(10px);
     transition: transform 0.1s ease;
     font-family: inherit;
+    white-space: nowrap;
 }
 
 #controls button:hover {
@@ -81,6 +83,17 @@ body {
 
 #controls button:active {
     transform: scale(0.95);
+}
+
+/* Phones: a tidy 2 x 2 grid instead of one squashed row */
+@media (max-width: 600px) {
+    #controls {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.5rem;
+        width: calc(100% - 2rem);
+        max-width: 22rem;
+    }
 }
 
 #btn-gravity {

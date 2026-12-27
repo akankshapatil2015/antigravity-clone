@@ -59,7 +59,7 @@ Matter.js runs a physics simulation in the background — each word element is a
 |---|---|
 | Creates the physics `Engine` | The brain that calculates all movement |
 | Creates the `Runner` | Keeps the engine ticking every millisecond |
-| Builds 4 invisible walls | So elements bounce off edges |
+| Builds 4 invisible walls | So elements bounce off the edges and rest above the buttons |
 | Sets up `MouseConstraint` | Lets you click and drag elements |
 | Spawns 12 starter elements | So the page isn't empty on load |
 
@@ -90,7 +90,8 @@ Uses a hidden canvas to calculate how wide a word is — so the pill is always t
 
 | Event | What happens |
 |---|---|
-| Canvas click | Calls `addElement()` at mouse position |
+| Click or tap on empty canvas | Calls `addElement()` at that position (drags and presses on a pill are ignored) |
+| Window resize | Resizes the canvas, rebuilds the walls and brings elements back inside |
 | Gravity button | Calls `cycleGravity()` |
 | Explode button | Calls `explode()` |
 | Add button | Calls `addElement()` from top |
