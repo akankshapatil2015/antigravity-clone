@@ -20,20 +20,21 @@ Open `index.html` in any browser — no build step or server required.
 ## Tech Stack
 
 - **HTML / CSS / JavaScript** — vanilla, no frameworks
-- **Matter.js** — 2D physics engine (loaded via CDN)
+- **Matter.js** — 2D physics engine (v0.19.0, included as `matter.min.js`)
 - **Canvas API** — custom rendering of pill-shaped elements
 
 ## Files
 
 ```
 antigravity/
-├── index.html   # Page structure, loads Matter.js from CDN
+├── index.html   # Page structure
 ├── style.css    # Dark background, glassmorphism buttons, layout
+├── matter.min.js # Matter.js physics library
 └── script.js    # Physics engine, render loop, controls
 ```
 
 ### `index.html`
-The structure. Loads Matter.js from CDN, links the CSS and JS, and contains the canvas, title overlay, and control buttons.
+The structure. Loads Matter.js, links the CSS and JS, and contains the canvas, title overlay, and control buttons.
 
 ### `style.css`
 All the styling. Dark gradient background, pill button styles with glassmorphism effect, title glow, counter position — everything visual except the physics elements themselves (those are drawn on canvas).
