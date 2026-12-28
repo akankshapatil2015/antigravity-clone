@@ -4,7 +4,9 @@ An interactive physics simulation inspired by Google's Antigravity experiment. E
 
 ## Demo
 
-Open `index.html` in any browser — no build step or server required.
+**[Live demo](https://antigravity-clone-psi.vercel.app)**
+
+Or open `index.html` in any browser — no build step or server required.
 
 ## Features
 
